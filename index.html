@@ -10,13 +10,13 @@
       background: #f5f3e9;
       color: #285c43;
       margin: 0;
-      padding: 25px;
+      padding: 20px;
     }
     .card {
-      max-width: 400px;
-      margin: 50px auto;
+      max-width: 430px;
+      margin: 35px auto;
       background: white;
-      padding: 25px;
+      padding: 24px;
       border-radius: 18px;
       box-shadow: 0 3px 15px #0001;
     }
@@ -36,8 +36,17 @@
       border: 0;
       cursor: pointer;
     }
-    #status { text-align: center; font-size: 14px; }
+    .secondary { background: #78977d; }
     .hidden { display: none; }
+    #status { font-size: 14px; text-align: center; }
+    .room-code {
+      background: #e6f0e6;
+      padding: 15px;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+      font-weight: bold;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -45,20 +54,38 @@
     <h1>💚 MyMoney Couple</h1>
     <p style="text-align:center">Keuangan bersama, lebih teratur.</p>
 
-    <div id="loginArea">
+    <section id="loginArea">
       <h2>Masuk Akun</h2>
       <input id="email" type="email" placeholder="Email">
       <input id="password" type="password" placeholder="Password">
       <button id="register">Daftar Akun</button>
       <button id="login">Masuk</button>
-    </div>
+    </section>
 
-    <div id="accountArea" class="hidden">
-      <h2>Berhasil Masuk!</h2>
+    <section id="accountArea" class="hidden">
+      <h2>Selamat Datang!</h2>
       <p id="userEmail"></p>
-      <p>Selamat datang di MyMoney Couple.</p>
-      <button id="logout">Keluar</button>
-    </div>
+
+      <hr>
+      <h3>Buat Ruang Keuangan</h3>
+      <p>Buat ruang baru untuk digunakan berdua.</p>
+      <button id="createRoom">Buat Ruang</button>
+
+      <hr>
+      <h3>Gabung Ruang</h3>
+      <p>Masukkan kode dari pemilik ruang.</p>
+      <input id="roomCode" placeholder="Masukkan kode ruang">
+      <button id="joinRoom">Gabung Ruang</button>
+
+      <div id="roomResult" class="hidden">
+        <h3>Ruang Kamu</h3>
+        <div id="roomId" class="room-code"></div>
+        <button id="copyCode" class="secondary">Salin Kode Ruang</button>
+        <p id="roomMessage"></p>
+      </div>
+
+      <button id="logout" class="secondary">Keluar Akun</button>
+    </section>
 
     <p id="status"></p>
   </div>
@@ -75,6 +102,16 @@
       signOut
     } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
+    import {
+      getFirestore,
+      doc,
+      collection,
+      setDoc,
+      getDoc,
+      updateDoc,
+      arrayUnion
+    } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
     const firebaseConfig = {
       apiKey: "AIzaSyAgiLuQNDlet_Vkr8V0vdzkO69vl5_oXyA",
       authDomain: "mymoney-couple.firebaseapp.com",
@@ -87,15 +124,15 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getFirestore(app);
 
-    const email = document.getElementById("email");
-    const password = document.getElementById("password");
-    const status = document.getElementById("status");
+    const el = (id) => document.getElementById(id);
+    const status = el("status");
 
-    document.getElementById("register").onclick = async () => {
+    el("register").onclick = async () => {
       try {
         await createUserWithEmailAndPassword(
-          auth, email.value.trim(), password.value
+          auth, el("email").value.trim(), el("password").value
         );
         status.textContent = "Akun berhasil dibuat!";
       } catch (error) {
@@ -103,10 +140,10 @@
       }
     };
 
-    document.getElementById("login").onclick = async () => {
+    el("login").onclick = async () => {
       try {
         await signInWithEmailAndPassword(
-          auth, email.value.trim(), password.value
+          auth, el("email").value.trim(), el("password").value
         );
         status.textContent = "Berhasil masuk!";
       } catch (error) {
@@ -114,16 +151,86 @@
       }
     };
 
-    document.getElementById("logout").onclick = async () => {
+    el("createRoom").onclick = async () => {
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error("Silakan masuk terlebih dahulu.");
+
+        const roomRef = doc(collection(db, "rooms"));
+
+        await setDoc(roomRef, {
+          ownerUid: user.uid,
+          memberUids: [user.uid]
+        });
+
+        showRoom(roomRef.id, "Ruang berhasil dibuat! Bagikan kode ini kepada akun kedua.");
+        status.textContent = "Berhasil membuat ruang!";
+      } catch (error) {
+        status.textContent = "Gagal membuat ruang: " + error.message;
+      }
+    };
+
+    el("joinRoom").onclick = async () => {
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error("Silakan masuk terlebih dahulu.");
+
+        const code = el("roomCode").value.trim();
+        if (!code) throw new Error("Masukkan kode ruang.");
+
+        const roomRef = doc(db, "rooms", code);
+        const roomSnap = await getDoc(roomRef);
+
+        if (!roomSnap.exists()) {
+          throw new Error("Kode ruang tidak ditemukan.");
+        }
+
+        const room = roomSnap.data();
+
+        if (room.memberUids.includes(user.uid)) {
+          throw new Error("Akun ini sudah menjadi anggota ruang.");
+        }
+
+        if (room.memberUids.length >= 2) {
+          throw new Error("Ruang sudah penuh.");
+        }
+
+        await updateDoc(roomRef, {
+          memberUids: arrayUnion(user.uid)
+        });
+
+        showRoom(code, "Berhasil bergabung ke ruang keuangan!");
+        status.textContent = "Berhasil bergabung!";
+      } catch (error) {
+        status.textContent = "Gagal bergabung: " + error.message;
+      }
+    };
+
+    function showRoom(code, message) {
+      el("roomResult").classList.remove("hidden");
+      el("roomId").textContent = code;
+      el("roomMessage").textContent = message;
+    }
+
+    el("copyCode").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(el("roomId").textContent);
+        status.textContent = "Kode ruang berhasil disalin!";
+      } catch (error) {
+        status.textContent = "Salin kode ruang secara manual.";
+      }
+    };
+
+    el("logout").onclick = async () => {
       await signOut(auth);
       status.textContent = "Kamu sudah keluar.";
     };
 
     onAuthStateChanged(auth, (user) => {
-      document.getElementById("loginArea").classList.toggle("hidden", !!user);
-      document.getElementById("accountArea").classList.toggle("hidden", !user);
-      document.getElementById("userEmail").textContent =
-        user ? user.email : "";
+      el("loginArea").classList.toggle("hidden", !!user);
+      el("accountArea").classList.toggle("hidden", !user);
+      el("userEmail").textContent = user ? user.email : "";
+      el("roomResult").classList.add("hidden");
     });
   </script>
 </body>
