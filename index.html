@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyMoney Couple</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f5ef;
+      color: #34483c;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+    }
+    h1 { color: #456b54; }
+    .card {
+      background: white;
+      padding: 18px;
+      border-radius: 14px;
+      margin: 14px 0;
+      box-shadow: 0 2px 8px #0001;
+    }
+    input, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border: 1px solid #ccd5ca;
+      border-radius: 9px;
+      font-size: 15px;
+    }
+    button {
+      background: #527b60;
+      color: white;
+      border: 0;
+      cursor: pointer;
+    }
+    .balance { font-size: 23px; font-weight: bold; }
+    #status { font-size: 13px; color: #527b60; }
+  </style>
+</head>
+<body>
+  <h1>MyMoney Couple 💚</h1>
+  <p>Kelola keuangan bersama dengan lebih mudah.</p>
+  <p id="status">Menghubungkan aplikasi...</p>
+
+  <div class="card">
+    <h3>Ringkasan Keuangan</h3>
+    <p>Saldo: <span class="balance" id="balance">Rp0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Tambah Transaksi</h3>
+    <select id="type">
+      <option value="income">Pemasukan</option>
+      <option value="expense">Pengeluaran</option>
+    </select>
+    <select id="wallet">
+      <option>Dompet Kamu</option>
+      <option>Dompet Pasangan</option>
+      <option>Dompet Bersama</option>
+    </select>
+    <select id="category">
+      <option>Uang jajan</option>
+      <option>Uang makan</option>
+      <option>Uang tabungan</option>
+      <option>Uang urgent</option>
+      <option>Kebutuhan lainnya</option>
+      <option>Tabungan bersama</option>
+      <option>Makan bersama</option>
+      <option>Jalan-jalan</option>
+      <option>Kebutuhan bersama</option>
+    </select>
+    <input id="amount" type="number" placeholder="Nominal (contoh: 50000)">
+    <input id="note" type="text" placeholder="Catatan transaksi">
+    <button id="save">Simpan Transaksi</button>
+  </div>
+
+  <div class="card">
+    <h3>Riwayat Transaksi</h3>
+    <div id="history">Belum ada transaksi.</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from
+      "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import { getAuth, signInAnonymously } from
+      "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot,
+      query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "GANTI_DENGAN_API_KEY",
+      authDomain: "mymoney-couple.firebaseapp.com",
+      projectId: "mymoney-couple",
+      storageBucket: "mymoney-couple.firebasestorage.app",
+      messagingSenderId: "385665360188",
+      appId: "1:385665360188:web:596866f20eee84cbb1be39"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const rupiah = n => "Rp" + Number(n).toLocaleString("id-ID");
+
+    async function start() {
+      try {
+        const result = await signInAnonymously(auth);
+        const uid = result.user.uid;
+        document.getElementById("status").textContent =
+          "Terhubung ke Firebase.";
+
+        const transaksi = collection(db, "users", uid, "transactions");
+        const q = query(transaksi, orderBy("createdAt", "desc"));
+
+        onSnapshot(q, snapshot => {
+          let saldo = 0;
+          let html = "";
+
+          snapshot.forEach(doc => {
+            const d = doc.data();
+            saldo += d.type === "income" ? d.amount : -d.amount;
+            html += `<p>${d.type === "income" ? "＋" : "−"}
+              ${rupiah(d.amount)} — ${d.category}</p>`;
+          });
+
+          document.getElementById("balance").textContent = rupiah(saldo);
+          document.getElementById("history").innerHTML =
+            html || "Belum ada transaksi.";
+        });
+
+        document.getElementById("save").onclick = async () => {
+          const amount = Number(document.getElementById("amount").value);
+          if (!amount || amount <= 0) {
+            alert("Masukkan nominal yang benar.");
+            return;
+          }
+
+          await addDoc(transaksi, {
+            type: document.getElementById("type").value,
+            wallet: document.getElementById("wallet").value,
+            category: document.getElementById("category").value,
+            amount,
+            note: document.getElementById("note").value,
+            createdAt: serverTimestamp()
+          });
+
+          document.getElementById("amount").value = "";
+          document.getElementById("note").value = "";
+        };
+      } catch (error) {
+        document.getElementById("status").textContent =
+          "Gagal terhubung: " + error.message;
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>
