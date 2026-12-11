@@ -1,237 +1,382 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MyMoney Couple</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f5f3e9;
-      color: #285c43;
-      margin: 0;
-      padding: 20px;
-    }
-    .card {
-      max-width: 430px;
-      margin: 35px auto;
-      background: white;
-      padding: 24px;
-      border-radius: 18px;
-      box-shadow: 0 3px 15px #0001;
-    }
-    h1, h2 { text-align: center; }
-    input, button {
-      width: 100%;
-      padding: 13px;
-      margin-top: 12px;
-      box-sizing: border-box;
-      border-radius: 9px;
-      font-size: 15px;
-    }
-    input { border: 1px solid #ccc; }
-    button {
-      background: #285c43;
-      color: white;
-      border: 0;
-      cursor: pointer;
-    }
-    .secondary { background: #78977d; }
-    .hidden { display: none; }
-    #status { font-size: 14px; text-align: center; }
-    .room-code {
-      background: #e6f0e6;
-      padding: 15px;
-      border-radius: 10px;
-      overflow-wrap: anywhere;
-      font-weight: bold;
-      text-align: center;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyMoney Couple</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f5f3e9;color:#285c43;margin:0;padding:18px}
+.container{max-width:650px;margin:auto}
+h1{text-align:center}
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 8px #0001}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
+button{background:#285c43;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e8eee8;color:#285c43}
+button.danger{background:#a33}
+.small{font-size:13px;color:#666}
+.balance{font-size:25px;font-weight:bold;margin-top:8px}
+.wallets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wallet{background:#edf3eb;padding:13px;border-radius:10px}
+.wallet:last-child{grid-column:1/-1}
+.amount{font-size:18px;font-weight:bold;margin-top:5px}
+.item{border-bottom:1px solid #eee;padding:12px 0}
+.income{color:#198754}
+.expense{color:#c0392b}
+.hidden{display:none}
+</style>
 </head>
 <body>
-  <div class="card">
-    <h1>💚 MyMoney Couple</h1>
-    <p style="text-align:center">Keuangan bersama, lebih teratur.</p>
+<div class="container">
+<h1>MyMoney Couple</h1>
+<p style="text-align:center">Keuangan bersama, lebih teratur.</p>
 
-    <section id="loginArea">
-      <h2>Masuk Akun</h2>
-      <input id="email" type="email" placeholder="Email">
-      <input id="password" type="password" placeholder="Password">
-      <button id="register">Daftar Akun</button>
-      <button id="login">Masuk</button>
-    </section>
+<div class="card" id="loginArea">
+<h3>Masuk / Daftar</h3>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button id="registerBtn">Daftar Akun</button>
+<button id="loginBtn">Masuk</button>
+<p id="authMessage" class="small"></p>
+</div>
 
-    <section id="accountArea" class="hidden">
-      <h2>Selamat Datang!</h2>
-      <p id="userEmail"></p>
+<div id="appArea" class="hidden">
+<div class="card">
+<p>Login sebagai: <b id="userEmail"></b></p>
+<button class="secondary" id="logoutBtn">Keluar Akun</button>
+</div>
 
-      <hr>
-      <h3>Buat Ruang Keuangan</h3>
-      <p>Buat ruang baru untuk digunakan berdua.</p>
-      <button id="createRoom">Buat Ruang</button>
+<div class="card" id="roomArea">
+<h3>Ruang Keuangan</h3>
+<button id="createRoomBtn">Buat Ruang Baru</button>
+<input id="roomCodeInput" placeholder="Masukkan kode ruang">
+<button id="joinRoomBtn">Gabung Ruang</button>
+<p id="roomMessage" class="small"></p>
+<p id="roomInfo"></p>
+</div>
 
-      <hr>
-      <h3>Gabung Ruang</h3>
-      <p>Masukkan kode dari pemilik ruang.</p>
-      <input id="roomCode" placeholder="Masukkan kode ruang">
-      <button id="joinRoom">Gabung Ruang</button>
+<div id="financeArea" class="hidden">
+<div class="card">
+<h3>Ringkasan Keuangan</h3>
+<div class="wallets">
+<div class="wallet">
+<div>Dompet Kamu</div>
+<div class="amount" id="balanceYou">Rp0</div>
+</div>
+<div class="wallet">
+<div>Dompet Pasangan</div>
+<div class="amount" id="balancePartner">Rp0</div>
+</div>
+<div class="wallet">
+<div>Dompet Bersama</div>
+<div class="amount" id="balanceShared">Rp0</div>
+</div>
+</div>
+</div>
 
-      <div id="roomResult" class="hidden">
-        <h3>Ruang Kamu</h3>
-        <div id="roomId" class="room-code"></div>
-        <button id="copyCode" class="secondary">Salin Kode Ruang</button>
-        <p id="roomMessage"></p>
-      </div>
+<div class="card">
+<h3>Catat Transaksi</h3>
+<select id="wallet">
+<option value="you">Dompet Kamu</option>
+<option value="partner">Dompet Pasangan</option>
+<option value="shared">Dompet Bersama</option>
+</select>
+<select id="type">
+<option value="income">Pemasukan</option>
+<option value="expense">Pengeluaran</option>
+</select>
+<select id="category"></select>
+<input id="amount" type="number" min="1" placeholder="Nominal (contoh: 25000)">
+<input id="note" type="text" placeholder="Keterangan (opsional)">
+<button id="saveBtn">Simpan Transaksi</button>
+<p id="saveMessage" class="small"></p>
+</div>
 
-      <button id="logout" class="secondary">Keluar Akun</button>
-    </section>
+<div class="card">
+<h3>Riwayat Transaksi</h3>
+<div id="transactions">
+<p class="small">Belum ada transaksi.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
 
-    <p id="status"></p>
-  </div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+ getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+ onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+ getFirestore, collection, addDoc, doc, getDoc, setDoc,
+ updateDoc, arrayUnion, onSnapshot, query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  <script type="module">
-    import { initializeApp } from
-      "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+const firebaseConfig = {
+ apiKey: "AIzaSyAgiLuQNDlet_Vkr8V0vdzkO69vl5_oXy",
+ authDomain: "mymoney-couple.firebaseapp.com",
+ projectId: "mymoney-couple",
+ storageBucket: "mymoney-couple.firebasestorage.app",
+ messagingSenderId: "385665360188",
+ appId: "1:385665360188:web:596866f20eee84cbb1be39",
+ measurementId: "G-TGF1919KC1"
+};
 
-    import {
-      getAuth,
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword,
-      onAuthStateChanged,
-      signOut
-    } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-    import {
-      getFirestore,
-      doc,
-      collection,
-      setDoc,
-      getDoc,
-      updateDoc,
-      arrayUnion
-    } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+let currentUser = null;
+let currentRoom = null;
+let stopListening = null;
+let transactionData = [];
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAgiLuQNDlet_Vkr8V0vdzkO69vl5_oXyA",
-      authDomain: "mymoney-couple.firebaseapp.com",
-      projectId: "mymoney-couple",
-      storageBucket: "mymoney-couple.firebasestorage.app",
-      messagingSenderId: "385665360188",
-      appId: "1:385665360188:web:596866f20eee84cbb1be39",
-      measurementId: "G-TGF1919KC1"
-    };
+const $ = id => document.getElementById(id);
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+const categories = {
+ you: ["Uang jajan","Uang makan","Uang tabungan","Uang urgent","Kebutuhan lainnya"],
+ partner: ["Uang jajan","Uang makan","Uang tabungan","Uang urgent","Kebutuhan lainnya"],
+ shared: ["Tabungan bersama","Makan bersama","Jalan-jalan","Kebutuhan bersama","Lainnya"]
+};
 
-    const el = (id) => document.getElementById(id);
-    const status = el("status");
+function rupiah(value) {
+ return new Intl.NumberFormat("id-ID", {
+  style:"currency",currency:"IDR",maximumFractionDigits:0
+ }).format(value || 0);
+}
 
-    el("register").onclick = async () => {
-      try {
-        await createUserWithEmailAndPassword(
-          auth, el("email").value.trim(), el("password").value
-        );
-        status.textContent = "Akun berhasil dibuat!";
-      } catch (error) {
-        status.textContent = "Gagal daftar: " + error.message;
-      }
-    };
+function showMessage(id, message) {
+ $(id).textContent = message;
+}
 
-    el("login").onclick = async () => {
-      try {
-        await signInWithEmailAndPassword(
-          auth, el("email").value.trim(), el("password").value
-        );
-        status.textContent = "Berhasil masuk!";
-      } catch (error) {
-        status.textContent = "Gagal masuk: " + error.message;
-      }
-    };
+function updateCategories() {
+ const wallet = $("wallet").value;
+ $("category").innerHTML = "";
+ categories[wallet].forEach(name => {
+  const option = document.createElement("option");
+  option.value = name;
+  option.textContent = name;
+  $("category").appendChild(option);
+ });
+}
 
-    el("createRoom").onclick = async () => {
-      try {
-        const user = auth.currentUser;
-        if (!user) throw new Error("Silakan masuk terlebih dahulu.");
+$("wallet").addEventListener("change", updateCategories);
+updateCategories();
 
-        const roomRef = doc(collection(db, "rooms"));
+$("registerBtn").onclick = async () => {
+ try {
+  await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);
+  showMessage("authMessage","Akun berhasil dibuat.");
+ } catch(error) {
+  showMessage("authMessage","Gagal daftar: "+error.message);
+ }
+};
 
-        await setDoc(roomRef, {
-          ownerUid: user.uid,
-          memberUids: [user.uid]
-        });
+$("loginBtn").onclick = async () => {
+ try {
+  await signInWithEmailAndPassword(auth,$("email").value,$("password").value);
+  showMessage("authMessage","Berhasil masuk.");
+ } catch(error) {
+  showMessage("authMessage","Gagal masuk: "+error.message);
+ }
+};
 
-        showRoom(roomRef.id, "Ruang berhasil dibuat! Bagikan kode ini kepada akun kedua.");
-        status.textContent = "Berhasil membuat ruang!";
-      } catch (error) {
-        status.textContent = "Gagal membuat ruang: " + error.message;
-      }
-    };
+$("logoutBtn").onclick = async () => {
+ if(stopListening) stopListening();
+ localStorage.removeItem("myMoneyRoom");
+ await signOut(auth);
+};
 
-    el("joinRoom").onclick = async () => {
-      try {
-        const user = auth.currentUser;
-        if (!user) throw new Error("Silakan masuk terlebih dahulu.");
+onAuthStateChanged(auth, async user => {
+ currentUser = user;
+ $("loginArea").classList.toggle("hidden",!!user);
+ $("appArea").classList.toggle("hidden",!user);
 
-        const code = el("roomCode").value.trim();
-        if (!code) throw new Error("Masukkan kode ruang.");
+ if(!user) {
+  currentRoom = null;
+  $("financeArea").classList.add("hidden");
+  $("roomInfo").textContent = "";
+  return;
+ }
 
-        const roomRef = doc(db, "rooms", code);
-        const roomSnap = await getDoc(roomRef);
+ $("userEmail").textContent = user.email;
+ const savedRoom = localStorage.getItem("myMoneyRoom");
+ if(savedRoom) await openRoom(savedRoom);
+});
 
-        if (!roomSnap.exists()) {
-          throw new Error("Kode ruang tidak ditemukan.");
-        }
+$("createRoomBtn").onclick = async () => {
+ try {
+  const roomRef = doc(collection(db,"rooms"));
+  await setDoc(roomRef,{
+   ownerUid:currentUser.uid,
+   memberUids:[currentUser.uid]
+  });
+  await openRoom(roomRef.id);
+  showMessage("roomMessage","Ruang berhasil dibuat!");
+ } catch(error) {
+  showMessage("roomMessage","Gagal membuat ruang: "+error.message);
+ }
+};
 
-        const room = roomSnap.data();
+$("joinRoomBtn").onclick = async () => {
+ const roomId = $("roomCodeInput").value.trim();
+ if(!roomId) {
+  showMessage("roomMessage","Masukkan kode ruang terlebih dahulu.");
+  return;
+ }
 
-        if (room.memberUids.includes(user.uid)) {
-          throw new Error("Akun ini sudah menjadi anggota ruang.");
-        }
+ try {
+  const roomRef = doc(db,"rooms",roomId);
+  const roomSnap = await getDoc(roomRef);
 
-        if (room.memberUids.length >= 2) {
-          throw new Error("Ruang sudah penuh.");
-        }
+  if(!roomSnap.exists()) {
+   showMessage("roomMessage","Kode ruang tidak ditemukan.");
+   return;
+  }
 
-        await updateDoc(roomRef, {
-          memberUids: arrayUnion(user.uid)
-        });
+  const members = roomSnap.data().memberUids || [];
 
-        showRoom(code, "Berhasil bergabung ke ruang keuangan!");
-        status.textContent = "Berhasil bergabung!";
-      } catch (error) {
-        status.textContent = "Gagal bergabung: " + error.message;
-      }
-    };
+  if(members.includes(currentUser.uid)) {
+   await openRoom(roomId);
+   showMessage("roomMessage","Akun ini sudah menjadi anggota ruang.");
+   return;
+  }
 
-    function showRoom(code, message) {
-      el("roomResult").classList.remove("hidden");
-      el("roomId").textContent = code;
-      el("roomMessage").textContent = message;
-    }
+  if(members.length >= 2) {
+   showMessage("roomMessage","Ruang ini sudah penuh.");
+   return;
+  }
 
-    el("copyCode").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(el("roomId").textContent);
-        status.textContent = "Kode ruang berhasil disalin!";
-      } catch (error) {
-        status.textContent = "Salin kode ruang secara manual.";
-      }
-    };
+  await updateDoc(roomRef,{
+   memberUids:arrayUnion(currentUser.uid)
+  });
 
-    el("logout").onclick = async () => {
-      await signOut(auth);
-      status.textContent = "Kamu sudah keluar.";
-    };
+  await openRoom(roomId);
+  showMessage("roomMessage","Berhasil bergabung ke ruang keuangan!");
+ } catch(error) {
+  showMessage("roomMessage","Gagal bergabung: "+error.message);
+ }
+};
 
-    onAuthStateChanged(auth, (user) => {
-      el("loginArea").classList.toggle("hidden", !!user);
-      el("accountArea").classList.toggle("hidden", !user);
-      el("userEmail").textContent = user ? user.email : "";
-      el("roomResult").classList.add("hidden");
-    });
-  </script>
+async function openRoom(roomId) {
+ const roomRef = doc(db,"rooms",roomId);
+ const roomSnap = await getDoc(roomRef);
+
+ if(!roomSnap.exists()) {
+  showMessage("roomMessage","Ruang tidak ditemukan.");
+  return;
+ }
+
+ const members = roomSnap.data().memberUids || [];
+ if(!members.includes(currentUser.uid)) {
+  showMessage("roomMessage","Akun ini belum menjadi anggota ruang.");
+  return;
+ }
+
+ if(stopListening) stopListening();
+
+ currentRoom = roomId;
+ localStorage.setItem("myMoneyRoom",roomId);
+ $("financeArea").classList.remove("hidden");
+ $("roomInfo").textContent = "Ruang Kamu: "+roomId;
+
+ const transactionsRef = collection(db,"rooms",roomId,"transactions");
+ const q = query(transactionsRef,orderBy("createdAt","desc"));
+
+ stopListening = onSnapshot(q,snapshot => {
+  transactionData = snapshot.docs.map(item => ({
+   id:item.id,...item.data()
+  }));
+  renderTransactions();
+ },error => {
+  showMessage("saveMessage","Gagal memuat transaksi: "+error.message);
+ });
+}
+
+$("saveBtn").onclick = async () => {
+ const amount = Number($("amount").value);
+
+ if(!currentRoom) {
+  showMessage("saveMessage","Gabung ke ruang terlebih dahulu.");
+  return;
+ }
+
+ if(!amount || amount <= 0) {
+  showMessage("saveMessage","Masukkan nominal yang benar.");
+  return;
+ }
+
+ try {
+  await addDoc(collection(db,"rooms",currentRoom,"transactions"),{
+   wallet:$("wallet").value,
+   type:$("type").value,
+   category:$("category").value,
+   amount:amount,
+   note:$("note").value.trim(),
+   userUid:currentUser.uid,
+   userEmail:currentUser.email,
+   createdAt:serverTimestamp()
+  });
+
+  $("amount").value = "";
+  $("note").value = "";
+  showMessage("saveMessage","Transaksi berhasil disimpan!");
+ } catch(error) {
+  showMessage("saveMessage","Gagal menyimpan: "+error.message);
+ }
+};
+
+function renderTransactions() {
+ const balances = {you:0,partner:0,shared:0};
+
+ transactionData.forEach(item => {
+  const value = item.type === "income" ? item.amount : -item.amount;
+  if(balances[item.wallet] !== undefined) {
+   balances[item.wallet] += value;
+  }
+ });
+
+ $("balanceYou").textContent = rupiah(balances.you);
+ $("balancePartner").textContent = rupiah(balances.partner);
+ $("balanceShared").textContent = rupiah(balances.shared);
+
+ const container = $("transactions");
+ container.innerHTML = "";
+
+ if(transactionData.length === 0) {
+  container.textContent = "Belum ada transaksi.";
+  return;
+ }
+
+ transactionData.forEach(item => {
+  const div = document.createElement("div");
+  div.className = "item";
+
+  const title = document.createElement("b");
+  title.textContent = item.category || "Transaksi";
+
+  const detail = document.createElement("div");
+  detail.className = "small";
+  const walletName = {
+   you:"Dompet Kamu",
+   partner:"Dompet Pasangan",
+   shared:"Dompet Bersama"
+  }[item.wallet] || "Dompet";
+  detail.textContent = walletName+" • "+(item.userEmail || "");
+
+  const amount = document.createElement("div");
+  amount.className = "amount "+(item.type === "income" ? "income":"expense");
+  amount.textContent = (item.type === "income" ? "+ ":"- ")+rupiah(item.amount);
+
+  const note = document.createElement("div");
+  note.className = "small";
+  note.textContent = item.note || "";
+
+  div.append(title,detail,amount,note);
+  container.appendChild(div);
+ });
+}
+</script>
 </body>
 </html>
