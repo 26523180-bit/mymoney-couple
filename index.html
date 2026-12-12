@@ -9,6 +9,16 @@
 body{font-family:Arial,sans-serif;background:#f5f3e9;color:#285c43;margin:0;padding:18px}
 .container{max-width:650px;margin:auto}
 h1{text-align:center}
+ .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 20px}
+.topbar h1{margin:0;text-align:left;font-size:27px;letter-spacing:-.5px}
+.topbar h1 span{color:#79a889}
+.topbar p{margin:5px 0 0;color:#6b806f;font-size:13px}
+.top-icon{width:44px;height:44px;border-radius:14px;background:#285c43;color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px} 
+ .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 20px}
+.topbar h1{margin:0;text-align:left;font-size:27px;letter-spacing:-.5px}
+.topbar h1 span{color:#79a889}
+.topbar p{margin:5px 0 0;color:#6b806f;font-size:13px}
+.top-icon{width:44px;height:44px;border-radius:14px;background:#285c43;color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px}
 .card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 8px #0001}
 input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
 button{background:#285c43;color:white;border:0;font-weight:bold;cursor:pointer}
@@ -27,8 +37,13 @@ button.danger{background:#a33}
 </style>
 </head>
 <body>
-<div class="container">
-<h1>MyMoney Couple</h1>
+<div class="topbar">
+  <div>
+    <h1>MyMoney <span>Couple</span></h1>
+    <p>Atur uang, capai tujuan bersama.</p>
+  </div>
+  <div class="top-icon">♡</div>
+</div>
 <p style="text-align:center">Keuangan bersama, lebih teratur.</p>
 
 <div class="card" id="loginArea">
