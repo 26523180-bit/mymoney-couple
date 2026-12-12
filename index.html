@@ -20,6 +20,11 @@ h1{text-align:center}
 .topbar p{margin:5px 0 0;color:#6b806f;font-size:13px}
 .top-icon{width:44px;height:44px;border-radius:14px;background:#285c43;color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px}
 .card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 8px #0001}
+ .summary-title{display:flex;justify-content:space-between;align-items:center}
+.summary-title h3{margin:0}
+.summary-title p{margin:5px 0;color:#7b8b7e;font-size:13px}
+.summary-title span{font-size:28px}
+.total-balance{font-size:30px;font-weight:bold;margin:15px 0;color:#285c43}
 input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
 button{background:#285c43;color:white;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#e8eee8;color:#285c43}
@@ -72,7 +77,14 @@ button.danger{background:#a33}
 
 <div id="financeArea" class="hidden">
 <div class="card">
-<h3>Ringkasan Keuangan</h3>
+<div class="summary-title">
+  <div>
+    <h3>Ringkasan Keuangan</h3>
+    <p>Total seluruh dompet</p>
+  </div>
+  <span>💰</span>
+</div>
+<div class="total-balance" id="totalBalance">Rp0</div>
 <div class="wallets">
 <div class="wallet">
 <div>Dompet Kamu</div>
@@ -355,6 +367,7 @@ function renderTransactions() {
  $("balanceYou").textContent = rupiah(balances.you);
  $("balancePartner").textContent = rupiah(balances.partner);
  $("balanceShared").textContent = rupiah(balances.shared);
+ $("totalBalance").textContent = rupiah(balances.you + balances.partner + balances.shared);
 
  const container = $("transactions");
  container.innerHTML = "";
