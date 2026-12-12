@@ -8,6 +8,13 @@
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f5f3e9;color:#285c43;margin:0;padding:18px}
 .container{max-width:650px;margin:auto}
+ @media(max-width:600px){
+body{padding:12px}
+.container{width:100%}
+.card{padding:15px}
+.wallets{gap:8px}
+.total-balance{font-size:27px}
+}
 h1{text-align:center}
  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 20px}
 .topbar h1{margin:0;text-align:left;font-size:27px;letter-spacing:-.5px}
@@ -26,13 +33,16 @@ h1{text-align:center}
 .summary-title span{font-size:28px}
 .total-balance{font-size:30px;font-weight:bold;margin:15px 0;color:#285c43}
 input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
-button{background:#285c43;color:white;border:0;font-weight:bold;cursor:pointer}
+button{background:linear-gradient(135deg,#285c43,#477b5c);color:white;border:0;font-weight:bold;cursor:pointer;transition:.2s}
+button:hover{filter:brightness(1.08)}
 button.secondary{background:#e8eee8;color:#285c43}
 button.danger{background:#a33}
 .small{font-size:13px;color:#666}
 .balance{font-size:25px;font-weight:bold;margin-top:8px}
 .wallets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.wallet{background:#edf3eb;padding:13px;border-radius:10px}
+.wallet{background:linear-gradient(135deg,#edf5ed,#dcebdd);padding:17px;border-radius:14px;border:1px solid #d5e5d5}
+.wallet div:first-child{font-size:13px;color:#58745e}
+.wallet .amount{font-size:20px;font-weight:bold;color:#285c43}
 .wallet:last-child{grid-column:1/-1}
 .amount{font-size:18px;font-weight:bold;margin-top:5px}
 .item{border-bottom:1px solid #eee;padding:12px 0}
