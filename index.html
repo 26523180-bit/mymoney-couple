@@ -46,6 +46,25 @@ button.danger{background:#a33}
 .wallet:last-child{grid-column:1/-1}
 .amount{font-size:18px;font-weight:bold;margin-top:5px}
 .item{border-bottom:1px solid #eee;padding:12px 0}
+ .target-progress{
+ background:#e5eee5;
+ height:13px;
+ border-radius:20px;
+ overflow:hidden;
+ margin:12px 0;
+}
+.target-progress-fill{
+ height:100%;
+ background:#285c43;
+ width:0%;
+ transition:width .3s;
+ border-radius:20px;
+}
+.target-info{
+ color:#58745e;
+ font-size:13px;
+ margin-top:8px;
+}
 .income{color:#198754}
 .expense{color:#c0392b}
 .hidden{display:none}
@@ -95,6 +114,18 @@ button.danger{background:#a33}
   <span>💰</span>
 </div>
 <div class="total-balance" id="totalBalance">Rp0</div>
+ <div class="card">
+  <h3>🎯 Target Tabungan</h3>
+  <p>Buat target keuangan bersama.</p>
+
+  <input id="targetName" placeholder="Nama target (contoh: Dana Liburan)">
+  <input id="targetAmount" type="number" placeholder="Jumlah target (Rp)">
+
+ <button id="saveTargetBtn">Simpan Target</button>
+<p id="targetMessage" class="small"></p>
+
+  <div id="targetResult"></div>
+</div>
 <div class="wallets">
 <div class="wallet">
 <div>Dompet Kamu</div>
@@ -168,6 +199,8 @@ let currentUser = null;
 let currentRoom = null;
 let stopListening = null;
 let transactionData = [];
+let targetData = null;
+let stopTargetListening = null;
 
 const $ = id => document.getElementById(id);
 
@@ -312,6 +345,7 @@ async function openRoom(roomId) {
  }
 
  if(stopListening) stopListening();
+ if(stopTargetListening) stopTargetListening();
 
  currentRoom = roomId;
  localStorage.setItem("myMoneyRoom",roomId);
@@ -329,6 +363,20 @@ async function openRoom(roomId) {
  },error => {
   showMessage("saveMessage","Gagal memuat transaksi: "+error.message);
  });
+ const targetRef = doc(db,"rooms",roomId,"settings","savingsTarget");
+
+stopTargetListening = onSnapshot(targetRef,snapshot => {
+ targetData = snapshot.exists() ? snapshot.data() : null;
+
+ if(targetData){
+  $("targetName").value = targetData.name || "";
+  $("targetAmount").value = targetData.amount || "";
+ }
+
+ renderTarget();
+},error => {
+ $("targetResult").textContent = "Gagal memuat target: "+error.message;
+});
 }
 
 $("saveBtn").onclick = async () => {
@@ -378,6 +426,14 @@ function renderTransactions() {
  $("balancePartner").textContent = rupiah(balances.partner);
  $("balanceShared").textContent = rupiah(balances.shared);
  $("totalBalance").textContent = rupiah(balances.you + balances.partner + balances.shared);
+ const savedAmount = transactionData.reduce((total,item) => {
+ if(item.wallet === "shared" && item.category === "Tabungan bersama"){
+  return total + (item.type === "income" ? item.amount : -item.amount);
+ }
+ return total;
+},0);
+
+renderTarget(savedAmount);
 
  const container = $("transactions");
  container.innerHTML = "";
@@ -414,6 +470,77 @@ function renderTransactions() {
   div.append(title,detail,amount,note);
   container.appendChild(div);
  });
+}
+ $("saveTargetBtn").onclick = async () => {
+ const name = $("targetName").value.trim();
+ const amount = Number($("targetAmount").value);
+
+ if(!currentRoom){
+  showMessage("targetMessage","Gabung ke ruang terlebih dahulu.");
+  return;
+ }
+
+ if(!name || !amount || amount <= 0){
+  showMessage("targetMessage","Isi nama dan nominal target dengan benar.");
+  return;
+ }
+
+ try{
+  await setDoc(doc(db,"rooms",currentRoom,"settings","savingsTarget"),{
+   name:name,
+   amount:amount,
+   updatedAt:serverTimestamp()
+  });
+
+  showMessage("targetMessage","Target berhasil disimpan!");
+ }catch(error){
+  showMessage("targetMessage","Gagal menyimpan: "+error.message);
+ }
+};
+
+function renderTarget(savedAmount){
+ if(savedAmount === undefined){
+  savedAmount = transactionData.reduce((total,item) => {
+   if(item.wallet === "shared" && item.category === "Tabungan bersama"){
+    return total + (item.type === "income" ? item.amount : -item.amount);
+   }
+   return total;
+  },0);
+ }
+ const result = $("targetResult");
+ result.innerHTML = "";
+
+ if(!targetData){
+  result.textContent = "Belum ada target tabungan.";
+  return;
+ }
+
+ const target = Number(targetData.amount) || 0;
+ const collected = Math.max(0,savedAmount);
+ const percent = target > 0 ? Math.min(100,collected / target * 100) : 0;
+ const remaining = Math.max(0,target-collected);
+
+ const title = document.createElement("b");
+ title.textContent = targetData.name;
+
+ const info = document.createElement("p");
+ info.className = "target-info";
+ info.textContent = rupiah(collected)+" dari "+rupiah(target);
+
+ const bar = document.createElement("div");
+ bar.className = "target-progress";
+
+ const fill = document.createElement("div");
+ fill.className = "target-progress-fill";
+ fill.style.width = percent+"%";
+
+ bar.appendChild(fill);
+
+ const detail = document.createElement("p");
+ detail.className = "target-info";
+ detail.textContent = percent.toFixed(1)+"% tercapai • Sisa "+rupiah(remaining);
+
+ result.append(title,info,bar,detail);
 }
 </script>
 </body>
